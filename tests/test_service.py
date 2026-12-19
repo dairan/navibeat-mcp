@@ -10,13 +10,15 @@ from navibeat_mcp.domain.errors import (
     BridgeProtocolError,
     BridgeTimeoutError,
     UnknownActionError,
+    UnsupportedActionError,
 )
 from navibeat_mcp.domain.models import BridgeSettings, NaviBeatAction
+from navibeat_mcp.infrastructure.shortcuts_backend import ShortcutsBackend
 from tests.fakes import FakeShortcutRunner
 
 
 def make(runner: FakeShortcutRunner) -> NaviBeatService:
-    return NaviBeatService(runner, BridgeSettings())
+    return NaviBeatService(ShortcutsBackend(runner, BridgeSettings()))
 
 
 def test_get_current_track_parses_title_artist_and_album() -> None:
@@ -39,14 +41,26 @@ def test_get_current_track_requires_title() -> None:
         make(FakeShortcutRunner(output='{"ok":true,"artist":"A"}')).get_current_track()
 
 
-@pytest.mark.parametrize(
-    "action", [a for a in NaviBeatAction if a is not NaviBeatAction.GET_CURRENT_TRACK]
+_SHORTCUT_ACTIONS = sorted(
+    ShortcutsBackend(FakeShortcutRunner(), BridgeSettings()).capabilities, key=lambda a: a.value
 )
+
+
+@pytest.mark.parametrize("action", _SHORTCUT_ACTIONS)
 def test_every_command_sends_exactly_its_action(action: NaviBeatAction) -> None:
     runner = FakeShortcutRunner(output=json.dumps({"ok": True, "action": action.value}))
     result = make(runner).execute(action)
     assert result.action is action
     assert json.loads(runner.calls[0][1]) == {"action": action.value}
+
+
+@pytest.mark.parametrize("action", [NaviBeatAction.VOLUME_UP, NaviBeatAction.TOGGLE_REPEAT])
+def test_actions_outside_the_backend_capabilities_are_refused(action: NaviBeatAction) -> None:
+    runner = FakeShortcutRunner()
+    with pytest.raises(UnsupportedActionError) as info:
+        make(runner).execute(action)
+    assert "shortcuts" in str(info.value)
+    assert runner.calls == []
 
 
 def test_execute_rejects_unknown_and_read_actions() -> None:

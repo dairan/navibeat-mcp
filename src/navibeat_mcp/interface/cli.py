@@ -11,15 +11,14 @@ from collections.abc import Sequence
 from navibeat_mcp import __version__
 from navibeat_mcp.application.service import NaviBeatService
 from navibeat_mcp.domain.errors import InvalidConfigError
-from navibeat_mcp.domain.models import BridgeSettings, DoctorReport
-from navibeat_mcp.infrastructure.macos_shortcuts import MacOSShortcutRunner
-from navibeat_mcp.interface.config import load_settings
+from navibeat_mcp.domain.models import BackendKind, BridgeSettings, DoctorReport
+from navibeat_mcp.infrastructure.factory import create_backend
+from navibeat_mcp.interface.config import load_backend_kind, load_settings
 from navibeat_mcp.interface.mcp_server import build_server
 
 
-def _build_service(settings: BridgeSettings) -> NaviBeatService:
-    runner = MacOSShortcutRunner(timeout_seconds=settings.timeout_seconds)
-    return NaviBeatService(runner, settings)
+def _build_service(kind: BackendKind, settings: BridgeSettings) -> NaviBeatService:
+    return NaviBeatService(create_backend(kind, settings))
 
 
 def format_report(report: DoctorReport) -> str:
@@ -45,12 +44,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     logging.basicConfig(stream=sys.stderr, level=logging.INFO)
     try:
         settings = load_settings(os.environ)
+        kind = load_backend_kind(os.environ)
     except InvalidConfigError as error:
         print(f"Configuration error: {error}", file=sys.stderr)
         return 2
-    service = _build_service(settings)
+    service = _build_service(kind, settings)
     if args.command == "doctor":
         report = service.doctor()
+        print(f"backend: {service.backend_name.value}")
         print(format_report(report))
         return 0 if report.ok else 1
     build_server(service).run()

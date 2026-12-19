@@ -73,6 +73,13 @@ def test_action_allowlist_is_closed() -> None:
         "toggle_automix",
         "offline_on",
         "offline_off",
+        "stop",
+        "volume_up",
+        "volume_down",
+        "seek_forward_10s",
+        "seek_backward_10s",
+        "toggle_shuffle",
+        "toggle_repeat",
     }
     with pytest.raises(ValueError, match="rm -rf"):
         NaviBeatAction("rm -rf")

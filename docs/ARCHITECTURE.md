@@ -1,0 +1,36 @@
+# Architecture
+
+Ports and adapters. Dependencies point inward; `tests/test_architecture.py` enforces it.
+
+```
+interface/        mcp_server.py  cli.py  config.py     MCP tools, CLI, environment
+application/      service.py                           use cases, capability checks, sanitizing
+ports/            backend.py  runner.py                Protocols
+domain/           models  errors  text                 immutable types, no I/O
+infrastructure/   macos_ax  pyobjc_ax  ax_parsing      Accessibility backend
+                  shortcuts_backend  macos_shortcuts   Shortcuts backend
+                  factory                              picks the backend from configuration
+```
+
+## One port, two backends
+
+`NaviBeatBackend` has `name`, `capabilities`, `health_checks()`, `get_current_track()` and
+`execute_action()`. The service refuses any action outside `capabilities` before the backend is called,
+and the MCP layer registers only the tools the backend supports.
+
+## Why AX is split in three
+
+| Module | Role | Tested on Linux |
+|---|---|---|
+| `ax_parsing.py` | Pure functions: `parse_player_bar`, `resolve_menu_item`, `play_state`. Work on plain snapshots | yes |
+| `macos_ax.py` | Backend logic over an `AXApi` Protocol (permission, app, window, menu, press) | yes, with `FakeAXApi` |
+| `pyobjc_ax.py` | The only file that imports PyObjC, lazily | no (needs macOS) |
+
+## AX vs Shortcuts
+
+- AX reads in a few milliseconds and adds volume, seek, stop and repeat, but depends on NaviBeat's
+  layout and menu names, and needs a broad macOS permission.
+- Shortcuts goes through NaviBeat's published App Intents and needs no permission, but is slower and needs
+  a shortcut imported once.
+- Reading play/pause state on AX uses the button's `AXIdentifier` (an SF Symbol name: `pause.fill` while
+  playing, `play.fill` while paused), which does not change with the system language.

@@ -11,6 +11,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from navibeat_mcp.application.service import NaviBeatService
 from navibeat_mcp.domain.errors import BridgeTimeoutError, ShortcutNotFoundError
 from navibeat_mcp.domain.models import BridgeSettings
+from navibeat_mcp.infrastructure.shortcuts_backend import ShortcutsBackend
 from navibeat_mcp.interface.mcp_server import build_server
 from tests.fakes import FakeShortcutRunner
 
@@ -33,7 +34,7 @@ EXPECTED_TOOLS = {
 
 
 def server_for(runner: FakeShortcutRunner):
-    return build_server(NaviBeatService(runner, BridgeSettings()))
+    return build_server(NaviBeatService(ShortcutsBackend(runner, BridgeSettings())))
 
 
 def call(server: MCPServer, name: str) -> object:
@@ -165,3 +166,42 @@ def test_whats_playing_prompt() -> None:
 def test_whats_playing_rejects_unknown_language() -> None:
     with pytest.raises(Exception, match="rendering prompt"):
         get_prompt_text(server_for(FakeShortcutRunner()), "whats_playing", {"language": "klingon"})
+
+
+AX_TOOLS = {
+    "get_current_track",
+    "play_pause",
+    "pause",
+    "resume",
+    "stop_playback",
+    "next_track",
+    "previous_track",
+    "volume_up",
+    "volume_down",
+    "seek_forward_10s",
+    "seek_backward_10s",
+    "toggle_shuffle",
+    "toggle_repeat",
+    "toggle_favorite",
+    "set_automix",
+    "health_check",
+}
+
+
+def test_tools_follow_the_active_backend_capabilities() -> None:
+    from navibeat_mcp.infrastructure.macos_ax import AccessibilityBackend
+    from tests.fakes import FakeAXApi
+
+    server = build_server(NaviBeatService(AccessibilityBackend(FakeAXApi())))
+    names = {t.name for t in anyio.run(server.list_tools)}
+    assert names == AX_TOOLS
+    assert "set_offline_mode" not in names
+    assert "shuffle_library" not in names
+
+
+def test_health_check_reports_backend_and_supported_actions() -> None:
+    result: Any = call(server_for(FakeShortcutRunner()), "health_check")
+    data = result.structured_content if hasattr(result, "structured_content") else result
+    assert data["backend"] == "shortcuts"
+    assert "next" in data["supported_actions"]
+    assert "volume_up" not in data["supported_actions"]

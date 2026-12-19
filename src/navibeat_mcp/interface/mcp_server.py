@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Literal, TypeVar
 
 from mcp.server.mcpserver import MCPServer
@@ -29,6 +30,55 @@ _IDEMPOTENT = ToolAnnotations(
 _NON_IDEMPOTENT = ToolAnnotations(
     read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False
 )
+
+
+@dataclass(frozen=True, slots=True)
+class _CommandTool:
+    name: str
+    action: NaviBeatAction
+    description: str
+    annotations: ToolAnnotations
+
+
+_A = NaviBeatAction
+_COMMAND_TOOLS: tuple[_CommandTool, ...] = (
+    _CommandTool(
+        "play_pause", _A.PLAY_PAUSE, "Toggle between playing and paused.", _NON_IDEMPOTENT
+    ),
+    _CommandTool("pause", _A.PAUSE, "Pause playback.", _IDEMPOTENT),
+    _CommandTool("resume", _A.RESUME, "Resume playback.", _IDEMPOTENT),
+    _CommandTool("stop_playback", _A.STOP, "Stop playback.", _IDEMPOTENT),
+    _CommandTool("next_track", _A.NEXT, "Skip to the next track.", _NON_IDEMPOTENT),
+    _CommandTool("previous_track", _A.PREVIOUS, "Go back to the previous track.", _NON_IDEMPOTENT),
+    _CommandTool("volume_up", _A.VOLUME_UP, "Raise the volume one step.", _NON_IDEMPOTENT),
+    _CommandTool("volume_down", _A.VOLUME_DOWN, "Lower the volume one step.", _NON_IDEMPOTENT),
+    _CommandTool(
+        "seek_forward_10s", _A.SEEK_FORWARD_10S, "Skip forward 10 seconds.", _NON_IDEMPOTENT
+    ),
+    _CommandTool("seek_backward_10s", _A.SEEK_BACKWARD_10S, "Go back 10 seconds.", _NON_IDEMPOTENT),
+    _CommandTool("toggle_shuffle", _A.TOGGLE_SHUFFLE, "Toggle shuffle mode.", _NON_IDEMPOTENT),
+    _CommandTool("toggle_repeat", _A.TOGGLE_REPEAT, "Cycle the repeat mode.", _NON_IDEMPOTENT),
+    _CommandTool(
+        "favorite_current_track", _A.FAVORITE, "Add the current track to favorites.", _IDEMPOTENT
+    ),
+    _CommandTool(
+        "toggle_favorite",
+        _A.TOGGLE_FAVORITE,
+        "Toggle favorite on the current track.",
+        _NON_IDEMPOTENT,
+    ),
+    _CommandTool(
+        "shuffle_library",
+        _A.SHUFFLE_LIBRARY,
+        "Shuffle and play the whole library.",
+        _NON_IDEMPOTENT,
+    ),
+    _CommandTool("play_favorites", _A.PLAY_FAVORITES, "Play the favorites.", _IDEMPOTENT),
+    _CommandTool(
+        "play_up_next", _A.PLAY_NEXT_TRACK, "Play the track queued in Up Next.", _IDEMPOTENT
+    ),
+)
+_AUTOMIX_ACTIONS = frozenset({_A.AUTOMIX_ON, _A.AUTOMIX_OFF, _A.TOGGLE_AUTOMIX})
 
 
 def _guard(call: Callable[[], T], error_type: type[Exception] = ToolError) -> T:
@@ -57,90 +107,66 @@ def build_server(service: NaviBeatService) -> MCPServer:
         version=__version__,
     )
 
+    supported = service.capabilities
+
     def command(action: NaviBeatAction) -> str:
         return _guard(lambda: f"OK: {service.execute(action).action.value}")
 
+    def track_dict() -> dict[str, str]:
+        track = service.get_current_track()
+        data = {"title": track.title, "artist": track.artist}
+        for key, value in (
+            ("album", track.album),
+            ("audio_format", track.audio_format),
+            ("automix_source", track.automix_source),
+        ):
+            if value is not None:
+                data[key] = value
+        return data
+
     @server.tool(annotations=_READ_ONLY)
     def get_current_track() -> dict[str, str]:
-        """Get the title and artist (and album, when known) of the current track."""
+        """Get the current track: title, artist and, when known, album, format, AutoMix source."""
 
-        def read() -> dict[str, str]:
-            track = service.get_current_track()
-            result = {"title": track.title, "artist": track.artist}
-            if track.album is not None:
-                result["album"] = track.album
-            return result
+        return _guard(track_dict)
 
-        return _guard(read)
+    def register_command(tool: _CommandTool) -> None:
+        action = tool.action
 
-    @server.tool(annotations=_NON_IDEMPOTENT)
-    def play_pause() -> str:
-        """Toggle between playing and paused."""
-        return command(NaviBeatAction.PLAY_PAUSE)
+        def run() -> str:
+            return command(action)
 
-    @server.tool(annotations=_IDEMPOTENT)
-    def pause() -> str:
-        """Pause playback."""
-        return command(NaviBeatAction.PAUSE)
+        run.__name__ = tool.name
+        server.tool(name=tool.name, description=tool.description, annotations=tool.annotations)(run)
 
-    @server.tool(annotations=_IDEMPOTENT)
-    def resume() -> str:
-        """Resume playback."""
-        return command(NaviBeatAction.RESUME)
+    for command_tool in _COMMAND_TOOLS:
+        if command_tool.action in supported:
+            register_command(command_tool)
 
-    @server.tool(annotations=_NON_IDEMPOTENT)
-    def next_track() -> str:
-        """Skip to the next track."""
-        return command(NaviBeatAction.NEXT)
+    if supported & _AUTOMIX_ACTIONS:
 
-    @server.tool(annotations=_NON_IDEMPOTENT)
-    def previous_track() -> str:
-        """Go back to the previous track."""
-        return command(NaviBeatAction.PREVIOUS)
+        @server.tool(annotations=_NON_IDEMPOTENT)
+        def set_automix(mode: Literal["on", "off", "toggle"]) -> str:
+            """Turn AutoMix on or off, or toggle it (a backend may support only some modes)."""
+            return _guard(lambda: f"OK: {service.set_automix(mode).action.value}")
 
-    @server.tool(annotations=_IDEMPOTENT)
-    def favorite_current_track() -> str:
-        """Add the current track to favorites."""
-        return command(NaviBeatAction.FAVORITE)
+    if supported & {NaviBeatAction.OFFLINE_ON, NaviBeatAction.OFFLINE_OFF}:
 
-    @server.tool(annotations=_NON_IDEMPOTENT)
-    def toggle_favorite() -> str:
-        """Toggle the favorite state of the current track."""
-        return command(NaviBeatAction.TOGGLE_FAVORITE)
-
-    @server.tool(annotations=_NON_IDEMPOTENT)
-    def shuffle_library() -> str:
-        """Shuffle and play the whole library."""
-        return command(NaviBeatAction.SHUFFLE_LIBRARY)
-
-    @server.tool(annotations=_IDEMPOTENT)
-    def play_favorites() -> str:
-        """Play the favorites."""
-        return command(NaviBeatAction.PLAY_FAVORITES)
-
-    @server.tool(annotations=_IDEMPOTENT)
-    def play_up_next() -> str:
-        """Play the track queued in Up Next."""
-        return command(NaviBeatAction.PLAY_NEXT_TRACK)
-
-    @server.tool(annotations=_NON_IDEMPOTENT)
-    def set_automix(mode: Literal["on", "off", "toggle"]) -> str:
-        """Turn AutoMix on or off, or toggle it."""
-        return _guard(lambda: f"OK: {service.set_automix(mode).action.value}")
-
-    @server.tool(annotations=_IDEMPOTENT)
-    def set_offline_mode(enabled: bool) -> str:
-        """Enable or disable NaviBeat's offline mode."""
-        return _guard(lambda: f"OK: {service.set_offline_mode(enabled=enabled).action.value}")
+        @server.tool(annotations=_IDEMPOTENT)
+        def set_offline_mode(enabled: bool) -> str:
+            """Enable or disable NaviBeat's offline mode."""
+            return _guard(lambda: f"OK: {service.set_offline_mode(enabled=enabled).action.value}")
 
     @server.tool(annotations=_READ_ONLY)
     def health_check() -> dict[str, object]:
-        """Check macOS, the shortcuts tool and the NaviBeat Bridge shortcut."""
+        """Check the active backend: its setup, status and the actions it supports."""
 
         def check() -> dict[str, object]:
             report = service.doctor()
             return {
                 "ok": report.ok,
+                "backend": service.backend_name.value,
+                "supported_actions": sorted(a.value for a in supported),
                 "checks": [{"name": c.name, "ok": c.ok, "detail": c.detail} for c in report.checks],
             }
 
@@ -157,14 +183,7 @@ def build_server(service: NaviBeatService) -> MCPServer:
         mime_type="application/json",
     )
     def now_playing() -> str:
-        def read() -> str:
-            track = service.get_current_track()
-            data = {"title": track.title, "artist": track.artist}
-            if track.album is not None:
-                data["album"] = track.album
-            return json.dumps(data, ensure_ascii=False)
-
-        return _guard(read, ResourceError)
+        return _guard(lambda: json.dumps(track_dict(), ensure_ascii=False), ResourceError)
 
     @server.prompt(
         name="whats_playing",

@@ -1,30 +1,42 @@
 # navibeat-mcp
 
-A local [MCP](https://modelcontextprotocol.io) server for macOS that lets an AI assistant control the
-[NaviBeat](https://apps.apple.com/app/navibeat) music player. It does not look at your screen or click
-anything. It talks to NaviBeat through the App Intents that the app exposes to Apple Shortcuts.
+A local [MCP](https://modelcontextprotocol.io) server for macOS that lets an AI assistant read and
+control the [NaviBeat](https://apps.apple.com/app/navibeat) music player. It has two interchangeable
+backends:
+
+| | `ax` (default) | `shortcuts` |
+|---|---|---|
+| How | macOS Accessibility API: reads NaviBeat's player bar and presses its menu items | Apple Shortcuts runs a `NaviBeat Bridge` shortcut that calls NaviBeat's App Intents |
+| Setup | One macOS permission (Accessibility) | Import one shortcut |
+| Speed (measured) | ~8 ms per read | ~340 ms per call |
+| Reads | title, artist, album, audio format, AutoMix source | title, artist, album |
+| Extra actions | stop, volume, seek ±10 s, shuffle and repeat toggles | offline mode, shuffle library, play favorites, explicit AutoMix on/off |
+| Stability | Depends on NaviBeat's on-screen layout and menu names | Depends on NaviBeat's published App Intents |
+| Mouse or focus | Never moves the mouse or takes focus (it presses menu items) | None |
 
 ```
-LLM → navibeat-mcp (stdio) → /usr/bin/shortcuts → "NaviBeat Bridge" shortcut → NaviBeat
+LLM → navibeat-mcp (stdio) → backend → NaviBeat
+                              ├─ ax:        Accessibility API (AXUIElement)
+                              └─ shortcuts: /usr/bin/shortcuts → "NaviBeat Bridge" shortcut
 ```
 
-> **Status:** early alpha. The Python side is complete and tested; the `NaviBeat Bridge` shortcut
-> has to be built once by you (see [docs/SHORTCUT_SPEC.md](docs/SHORTCUT_SPEC.md)).
-
-## Why a bridge shortcut?
-
-The `shortcuts` command line tool can only run *saved shortcuts*, not raw App Intents. So the server
-sends a small JSON message (`{"action":"next"}`) to one router shortcut, which maps it to the right
-NaviBeat intent and answers with JSON. One shortcut instead of fifteen.
+> **Status:** early alpha. Both backends are implemented and tested; see
+> [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the layers.
 
 ## Install
 
-1. Build or import the `NaviBeat Bridge` shortcut ([spec](docs/SHORTCUT_SPEC.md),
-   [signing and checksums](shortcuts/README.md)).
+1. Pick a backend with `NAVIBEAT_BACKEND` (`ax` by default).
+   - **`ax`:** grant Accessibility to the app that launches the server (your MCP client or terminal)
+     in System Settings → Privacy & Security, then **restart that app**: macOS only applies the
+     permission to processes started afterwards. On some macOS versions this pane is listed as
+     "Device Control & Data Access". The permission covers everything that app launches: read
+     [SECURITY.md](SECURITY.md) first.
+   - **`shortcuts`:** import the `NaviBeat Bridge` shortcut ([spec](docs/SHORTCUT_SPEC.md),
+     [signing and checksums](shortcuts/README.md)).
 2. Check your setup:
 
    ```bash
-   uvx navibeat-mcp doctor
+   NAVIBEAT_BACKEND=ax uvx navibeat-mcp doctor
    ```
 
 3. Register the server with your MCP client, for example:
@@ -32,24 +44,35 @@ NaviBeat intent and answers with JSON. One shortcut instead of fifteen.
    ```json
    {
      "mcpServers": {
-       "navibeat": { "command": "uvx", "args": ["navibeat-mcp"] }
+       "navibeat": {
+         "command": "uvx",
+         "args": ["navibeat-mcp"],
+         "env": { "NAVIBEAT_BACKEND": "ax" }
+       }
      }
    }
    ```
 
+To switch backends, change `NAVIBEAT_BACKEND` and restart the client.
+
 ## Tools
 
-| Tool | What it does |
-|---|---|
-| `get_current_track` | Title, artist and (when known) album. Read-only |
-| `play_pause`, `pause`, `resume` | Playback state |
-| `next_track`, `previous_track` | Skip around |
-| `favorite_current_track`, `toggle_favorite` | Favorites |
-| `shuffle_library`, `play_favorites` | Start playing something |
-| `play_up_next` | Reserved: NaviBeat's intent needs a `trackID`, so the bundled bridge does not implement it yet and the call returns an error |
-| `set_automix(mode)` | `on`, `off` or `toggle` |
-| `set_offline_mode(enabled)` | Offline mode on or off |
-| `health_check` | macOS + `shortcuts` + bridge shortcut diagnostics. Read-only |
+Only the tools the active backend supports are registered, so the model is never offered an action
+that would always fail. `health_check` lists them under `supported_actions`.
+
+| Tool | `ax` | `shortcuts` |
+|---|---|---|
+| `get_current_track` (read-only; the `ax` backend also returns `audio_format` and `automix_source`) | yes | yes |
+| `play_pause`, `next_track`, `previous_track` | yes | yes |
+| `pause`, `resume` (idempotent: they check the play/pause icon first on `ax`) | yes | yes |
+| `stop_playback`, `volume_up`, `volume_down`, `seek_forward_10s`, `seek_backward_10s` | yes | no |
+| `toggle_shuffle`, `toggle_repeat` | yes | no |
+| `toggle_favorite` | yes (menu item "Favoritar"; not yet verified to be a pure toggle) | yes |
+| `favorite_current_track`, `shuffle_library`, `play_favorites` | no | yes |
+| `play_up_next` | no | reserved: NaviBeat's intent needs a `trackID`, so the bundled bridge returns an error |
+| `set_automix(mode)` | `toggle` only | `on`, `off`, `toggle` |
+| `set_offline_mode(enabled)` | no | yes |
+| `health_check` (read-only) | yes | yes |
 
 ## Resources and prompts
 
@@ -67,8 +90,9 @@ No tool accepts a shortcut name or a raw command. The model chooses among these 
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `NAVIBEAT_SHORTCUT_NAME` | `NaviBeat Bridge` | Name of the router shortcut. Validated against `^[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}$` |
-| `NAVIBEAT_TIMEOUT_SECONDS` | `10` | Per-call timeout, clamped to 1–30 |
+| `NAVIBEAT_BACKEND` | `ax` | `ax` or `shortcuts`. Anything else makes the server refuse to start |
+| `NAVIBEAT_SHORTCUT_NAME` | `NaviBeat Bridge` | Name of the router shortcut (`shortcuts` backend only). Validated against `^[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}$` |
+| `NAVIBEAT_TIMEOUT_SECONDS` | `10` | Per-call timeout for `shortcuts`, between 1 and 30 |
 
 ## Security
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import cast
 
 
 class FakeShortcutRunner:
@@ -40,3 +41,41 @@ class FakeShortcutRunner:
         if self.error is not None:
             raise self.error
         return self.output
+
+
+class FakeAXApi:
+    """In-memory AXApi: a tree of dicts stands in for NaviBeat's accessibility tree."""
+
+    def __init__(self, *, trusted: bool = True, running: bool = True) -> None:
+        self.trusted = trusted
+        self.running = running
+        self.pressed: list[object] = []
+        self.press_result = True
+        self.menu_bar: dict[str, object] = {"AXChildren": []}
+        self.window: dict[str, object] = {"AXChildren": []}
+        self.app: dict[str, object] = {
+            "AXWindows": [self.window],
+            "AXMenuBar": self.menu_bar,
+        }
+
+    def is_supported_platform(self) -> bool:
+        return True
+
+    def is_trusted(self) -> bool:
+        return self.trusted
+
+    def find_app(self, bundle_id: str) -> object | None:
+        return self.app if self.running else None
+
+    def attribute(self, element: object, name: str) -> object | None:
+        assert isinstance(element, dict)
+        tree = cast("dict[str, object]", element)
+        return tree.get(name)
+
+    def elements(self, element: object, name: str) -> Sequence[object]:
+        value = self.attribute(element, name)
+        return list(cast("list[object]", value)) if isinstance(value, list) else []
+
+    def press(self, element: object) -> bool:
+        self.pressed.append(element)
+        return self.press_result

@@ -2,8 +2,12 @@
 
 ## What this server can do
 
-`navibeat-mcp` runs one local program, `/usr/bin/shortcuts`, to run one shortcut you installed, with one
-of 16 fixed action names as input. It has no network access and reads no files.
+`navibeat-mcp` has two backends. It has no network access and reads no files.
+
+- **`shortcuts`:** runs one local program, `/usr/bin/shortcuts`, to run one shortcut you installed, with
+  one of a fixed set of action names as input.
+- **`ax` (default):** reads NaviBeat's window and presses items of its **Controls** menu through the macOS
+  Accessibility API. It never sends mouse or keyboard events, so it cannot click or type anywhere else.
 
 ## Threat model
 
@@ -19,6 +23,23 @@ The MCP client (an LLM) is **untrusted input**. The shortcut file and the local 
 | Protocol corruption | All logs go to stderr; stdout is reserved for MCP JSON-RPC |
 | Information leaks to the model | Tracebacks and absolute paths never reach tool results; bridge messages are sanitized and truncated |
 | A tampered shortcut file | You can rebuild it by hand from [docs/SHORTCUT_SPEC.md](docs/SHORTCUT_SPEC.md) or verify `shortcuts/SHA256SUMS` |
+
+## The Accessibility permission (`ax` backend)
+
+macOS grants Accessibility to an *app*, not to this server. The server inherits it from the app that
+launches it (your MCP client or terminal), and so does **everything else that app launches**, including
+other MCP servers and any shell it starts. Accessibility lets a process read and press the interface of
+**any** app, not only NaviBeat. Our code only ever talks to NaviBeat and only presses allowlisted menu
+items, but the permission itself is broad: grant it only to a client you trust, or use the `shortcuts`
+backend, which needs no such permission. macOS applies a new grant only to processes started afterwards,
+so restart the app after granting.
+
+| Threat | Mitigation |
+|---|---|
+| The model presses arbitrary buttons or menu items | No tool takes a menu title or element. Items are looked up only from a fixed table of titles per action, and only in the Controls menu |
+| A track title tries to instruct the model | Titles, artists and albums are untrusted: control and invisible characters are stripped and length is capped |
+| Reading too much of NaviBeat's UI | Only the menu bar and the direct children of the player group are read; lists, tables and lyrics are never entered |
+| NaviBeat changes its layout | The server fails with a clear error instead of guessing; `doctor` reports what it cannot find |
 
 ## Out of scope
 

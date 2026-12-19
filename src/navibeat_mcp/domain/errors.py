@@ -86,3 +86,50 @@ class UnknownActionError(DomainError):
 
     def __init__(self) -> None:
         super().__init__("That action is not supported.")
+
+
+class UnsupportedActionError(DomainError):
+    """The active backend cannot perform this action."""
+
+    def __init__(self, action: str, backend: str) -> None:
+        super().__init__(
+            f"'{action}' is not supported by the '{backend}' backend. "
+            "Set NAVIBEAT_BACKEND to a backend that supports it (see the README)."
+        )
+        self.action = action
+        self.backend = backend
+
+
+class PermissionDeniedError(DomainError):
+    """macOS has not granted Accessibility to the process that runs the server."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Accessibility permission is missing. Grant it to the app that launches this "
+            "server in System Settings > Privacy & Security, then restart that app "
+            "(see SECURITY.md)."
+        )
+
+
+class AppNotRunningError(DomainError):
+    """NaviBeat is not running."""
+
+    def __init__(self) -> None:
+        super().__init__("NaviBeat is not running. Open it and try again.")
+
+
+class WindowNotFoundError(DomainError):
+    """NaviBeat has no window to read."""
+
+    def __init__(self) -> None:
+        super().__init__("NaviBeat has no open window. Open its main window and try again.")
+
+
+class PlayerLayoutError(DomainError):
+    """The NaviBeat screen does not look like what the AX backend expects."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(
+            f"Could not read NaviBeat's screen: {detail}. "
+            "Its layout may have changed; run navibeat-mcp doctor."
+        )

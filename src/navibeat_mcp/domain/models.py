@@ -19,8 +19,18 @@ MAX_TIMEOUT_SECONDS = 30.0
 SHORTCUT_NAME_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}")
 
 
+class BackendKind(StrEnum):
+    """How navibeat-mcp talks to NaviBeat."""
+
+    AX = "ax"
+    SHORTCUTS = "shortcuts"
+
+
 class NaviBeatAction(StrEnum):
-    """Closed allowlist of actions the bridge shortcut understands (v1)."""
+    """Closed allowlist of actions a backend may support.
+
+    No backend supports all of them: each declares its own ``capabilities``.
+    """
 
     GET_CURRENT_TRACK = "get_current_track"
     PLAY_PAUSE = "play_pause"
@@ -38,6 +48,13 @@ class NaviBeatAction(StrEnum):
     TOGGLE_AUTOMIX = "toggle_automix"
     OFFLINE_ON = "offline_on"
     OFFLINE_OFF = "offline_off"
+    STOP = "stop"
+    VOLUME_UP = "volume_up"
+    VOLUME_DOWN = "volume_down"
+    SEEK_FORWARD_10S = "seek_forward_10s"
+    SEEK_BACKWARD_10S = "seek_backward_10s"
+    TOGGLE_SHUFFLE = "toggle_shuffle"
+    TOGGLE_REPEAT = "toggle_repeat"
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,6 +84,9 @@ class TrackInfo:
     title: str
     artist: str
     album: str | None = None
+    audio_format: str | None = None
+    automix_source: str | None = None
+    backend: BackendKind | None = None
 
 
 @dataclass(frozen=True, slots=True)

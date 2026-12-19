@@ -49,6 +49,7 @@ def test_doctor_fails_off_macos(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     monkeypatch.delenv("NAVIBEAT_SHORTCUT_NAME", raising=False)
+    monkeypatch.setenv("NAVIBEAT_BACKEND", "shortcuts")
     monkeypatch.setattr("sys.platform", "linux")
     assert main(["doctor"]) == 1
     assert "FAIL" in capsys.readouterr().out
@@ -58,3 +59,19 @@ def test_format_report() -> None:
     text = format_report(DoctorReport((DoctorCheck("a", True, "fine"),)))
     assert "[ok] a: fine" in text
     assert "All checks passed." in text
+
+
+def test_backend_defaults_to_ax_and_accepts_shortcuts() -> None:
+    from navibeat_mcp.domain.models import BackendKind
+    from navibeat_mcp.interface.config import load_backend_kind
+
+    assert load_backend_kind({}) is BackendKind.AX
+    assert load_backend_kind({"NAVIBEAT_BACKEND": " Shortcuts "}) is BackendKind.SHORTCUTS
+
+
+@pytest.mark.parametrize("value", ["", "applescript", "ax;rm"])
+def test_unknown_backend_is_rejected(value: str) -> None:
+    from navibeat_mcp.interface.config import load_backend_kind
+
+    with pytest.raises(InvalidConfigError):
+        load_backend_kind({"NAVIBEAT_BACKEND": value})
