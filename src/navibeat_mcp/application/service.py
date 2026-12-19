@@ -20,6 +20,7 @@ from navibeat_mcp.domain.models import (
     NaviBeatAction,
     TrackInfo,
 )
+from navibeat_mcp.domain.text import clean_untrusted_text
 from navibeat_mcp.ports.runner import ShortcutRunner
 
 logger = logging.getLogger(__name__)
@@ -49,10 +50,11 @@ class NaviBeatService:
             raise BridgeProtocolError("missing 'title' in the track response")
         if not isinstance(artist, str):
             raise BridgeProtocolError("'artist' must be a string")
+        clean_album = clean_untrusted_text(album) if isinstance(album, str) else ""
         return TrackInfo(
-            title=title,
-            artist=artist,
-            album=album if isinstance(album, str) and album else None,
+            title=clean_untrusted_text(title) or "(untitled)",
+            artist=clean_untrusted_text(artist),
+            album=clean_album or None,
         )
 
     def execute(self, action: NaviBeatAction | str) -> ActionResult:

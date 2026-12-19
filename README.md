@@ -51,6 +51,16 @@ NaviBeat intent and answers with JSON. One shortcut instead of fifteen.
 | `set_offline_mode(enabled)` | Offline mode on or off |
 | `health_check` | macOS + `shortcuts` + bridge shortcut diagnostics. Read-only |
 
+## Resources and prompts
+
+| Kind | Name | What it is |
+|---|---|---|
+| Resource | `navibeat://now-playing` | The current track as JSON (read-only) |
+| Prompt | `whats_playing` | Asks the model to look up the current track and tell you about it (`language`: `en` or `pt-BR`) |
+
+Track titles, artists and albums come from library tags, which anyone could have written. The server strips
+control and invisible characters and caps their length, and the prompt tells the model to treat them as data.
+
 No tool accepts a shortcut name or a raw command. The model chooses among these fixed actions and nothing else.
 
 ## Configuration

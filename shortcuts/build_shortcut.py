@@ -127,9 +127,8 @@ def output(action_uuid: str, source_uuid: str) -> dict[str, Any]:
         "is.workflow.actions.output",
         {
             "UUID": action_uuid,
-            "WFNoOutputSurfaceBehavior": "Respond",
+            "WFNoOutputSurfaceBehavior": "DoNothing",
             "WFOutput": ref,
-            "WFResponse": ref,
         },
     )
 

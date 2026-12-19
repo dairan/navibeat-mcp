@@ -42,7 +42,7 @@ Output (stdout, JSON text, one object):
 4. **Get Text from Input** on that value. This step matters: without it the **If** blocks cannot compare
    against text and Shortcuts reports "choose a value for each parameter".
 5. One **If** *Text* **is** `<action name>` block per row of the table below. Inside it run the listed
-   NaviBeat action, build the output Dictionary, and **Stop and Output** it. Leave the empty **Otherwise**.
+   NaviBeat action, build the output Dictionary, and **Stop and Output** it (set "If there's nowhere to output" to *Do Nothing* so no result window pops up). Leave the empty **Otherwise**.
 6. After the last block: **Dictionary** `ok` = false, `error` = `unknown action` → **Stop and Output**.
 
 | `Action` is | NaviBeat action to run |
@@ -66,7 +66,7 @@ Output (stdout, JSON text, one object):
 
 ### Output for commands
 
-**Dictionary** with `ok` = `true` (Boolean) and `action` = `Action` (Text) → **Stop and Output** it.
+**Dictionary** with `ok` = `true` (Boolean) and `action` = `Action` (Text) → **Stop and Output** it (set "If there's nowhere to output" to *Do Nothing* so no result window pops up).
 
 ### Output for `get_current_track`
 
