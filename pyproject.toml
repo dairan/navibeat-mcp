@@ -1,0 +1,54 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "navibeat-mcp"
+dynamic = ["version"]
+description = "Local macOS MCP server that controls NaviBeat through App Intents and Shortcuts"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Dairan" }]
+keywords = ["mcp", "macos", "navibeat", "shortcuts", "app-intents"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Operating System :: MacOS :: MacOS X",
+  "Programming Language :: Python :: 3",
+  "Typing :: Typed",
+]
+dependencies = ["mcp>=2.0,<3"]
+
+[project.scripts]
+navibeat-mcp = "navibeat_mcp.interface.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.8", "pyright>=1.1.390"]
+
+[tool.hatch.version]
+path = "src/navibeat_mcp/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/navibeat_mcp"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra --strict-markers"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101"]
+
+[tool.pyright]
+include = ["src", "tests"]
+typeCheckingMode = "strict"
+pythonVersion = "3.11"
