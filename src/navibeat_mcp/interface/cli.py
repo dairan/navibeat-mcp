@@ -6,13 +6,15 @@ import argparse
 import logging
 import os
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 from navibeat_mcp import __version__
+from navibeat_mcp.application.benchmark import BackendBenchmark, benchmark_backend
 from navibeat_mcp.application.service import NaviBeatService
 from navibeat_mcp.domain.errors import InvalidConfigError
 from navibeat_mcp.domain.models import BackendKind, BridgeSettings, DoctorReport
 from navibeat_mcp.infrastructure.factory import create_backend
+from navibeat_mcp.interface.benchmark_report import render_json, render_markdown
 from navibeat_mcp.interface.config import load_backend_kind, load_settings
 from navibeat_mcp.interface.mcp_server import build_server
 
@@ -27,6 +29,36 @@ def format_report(report: DoctorReport) -> str:
     return "\n".join(lines)
 
 
+def _bounded_int(low: int, high: int) -> Callable[[str], int]:
+    def parse(text: str) -> int:
+        try:
+            value = int(text)
+        except ValueError:
+            raise argparse.ArgumentTypeError(f"{text!r} is not an integer") from None
+        if not low <= value <= high:
+            raise argparse.ArgumentTypeError(f"must be between {low} and {high}")
+        return value
+
+    return parse
+
+
+def _run_benchmark(args: argparse.Namespace, settings: BridgeSettings) -> int:
+    kinds = list(BackendKind) if args.backend == "all" else [BackendKind(args.backend)]
+    results: list[BackendBenchmark] = [
+        benchmark_backend(
+            create_backend(kind, settings),
+            iterations=args.iterations,
+            warmup=args.warmup,
+            include_mutating=args.include_mutating,
+        )
+        for kind in kinds
+    ]
+    print(render_json(results) if args.json else render_markdown(results))
+    measured = [r for r in results if r.skipped_reason is None]
+    healthy = bool(measured) and all(r.operations[0].successes > 0 for r in measured)
+    return 0 if healthy else 1
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="navibeat-mcp", description="MCP server that controls NaviBeat on macOS."
@@ -35,6 +67,19 @@ def _parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command")
     commands.add_parser("serve", help="run the MCP server over stdio (default)")
     commands.add_parser("doctor", help="check the local setup")
+    bench = commands.add_parser(
+        "benchmark",
+        help="compare backend latency (read-only unless --include-mutating)",
+    )
+    bench.add_argument("--backend", choices=[*(k.value for k in BackendKind), "all"], default="all")
+    bench.add_argument("-n", "--iterations", type=_bounded_int(1, 200), default=20)
+    bench.add_argument("--warmup", type=_bounded_int(0, 10), default=2)
+    bench.add_argument("--json", action="store_true", help="print JSON instead of Markdown")
+    bench.add_argument(
+        "--include-mutating",
+        action="store_true",
+        help="also toggle play/pause twice per iteration (brief audio blip, state restored)",
+    )
     return parser
 
 
@@ -48,6 +93,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     except InvalidConfigError as error:
         print(f"Configuration error: {error}", file=sys.stderr)
         return 2
+    if args.command == "benchmark":
+        return _run_benchmark(args, settings)
     service = _build_service(kind, settings)
     if args.command == "doctor":
         report = service.doctor()

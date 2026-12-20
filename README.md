@@ -32,7 +32,10 @@ LLM → navibeat-mcp (stdio) → backend → NaviBeat
      "Device Control & Data Access". The permission covers everything that app launches: read
      [SECURITY.md](SECURITY.md) first.
    - **`shortcuts`:** import the `NaviBeat Bridge` shortcut ([spec](docs/SHORTCUT_SPEC.md),
-     [signing and checksums](shortcuts/README.md)).
+     [signing and checksums](shortcuts/README.md)). Known limitation: NaviBeat's play/pause
+     intents answer with a "Playing" / "Paused" dialog that waits for an OK click, and turning off
+     "Show When Run" does not hide it. Until it is dismissed, the call times out. Prefer `ax`
+     for anything that toggles playback.
 2. Check your setup:
 
    ```bash
@@ -73,6 +76,21 @@ that would always fail. `health_check` lists them under `supported_actions`.
 | `set_automix(mode)` | `toggle` only | `on`, `off`, `toggle` |
 | `set_offline_mode(enabled)` | no | yes |
 | `health_check` (read-only) | yes | yes |
+
+## Benchmark
+
+Compare the two backends on your own machine (read-only by default):
+
+```bash
+uvx navibeat-mcp benchmark                  # both backends, 20 iterations, Markdown
+uvx navibeat-mcp benchmark --backend ax -n 50 --json
+uvx navibeat-mcp benchmark --include-mutating
+```
+
+It reports successes, the first ("cold") call, min, p50, p95 and max in milliseconds, and which
+track fields each backend returns. A backend that fails its health check is listed as skipped.
+`--include-mutating` also presses play/pause twice per iteration (a brief audio blip, state
+restored). Numbers depend on your Mac and on NaviBeat's window.
 
 ## Resources and prompts
 

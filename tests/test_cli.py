@@ -75,3 +75,18 @@ def test_unknown_backend_is_rejected(value: str) -> None:
 
     with pytest.raises(InvalidConfigError):
         load_backend_kind({"NAVIBEAT_BACKEND": value})
+
+
+def test_benchmark_rejects_out_of_range_iterations(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as exit_info:
+        main(["benchmark", "--iterations", "0"])
+    assert exit_info.value.code == 2
+    assert "between 1 and 200" in capsys.readouterr().err
+
+
+def test_benchmark_off_macos_reports_skipped_and_exits_nonzero(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr("sys.platform", "linux")
+    assert main(["benchmark", "--backend", "shortcuts", "--iterations", "1"]) == 1
+    assert "skipped" in capsys.readouterr().out
