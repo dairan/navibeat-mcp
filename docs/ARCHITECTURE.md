@@ -9,14 +9,17 @@ ports/            backend.py  runner.py                Protocols
 domain/           models  errors  text                 immutable types, no I/O
 infrastructure/   macos_ax  pyobjc_ax  ax_parsing      Accessibility backend
                   shortcuts_backend  macos_shortcuts   Shortcuts backend
+                  composite_backend                    hybrid: primary backend plus borrowed actions
                   factory                              picks the backend from configuration
 ```
 
-## One port, two backends
+## One port, two backends, one composite
 
 `NaviBeatBackend` has `name`, `capabilities`, `health_checks()`, `get_current_track()` and
 `execute_action()`. The service refuses any action outside `capabilities` before the backend is called,
-and the MCP layer registers only the tools the backend supports.
+and the MCP layer registers only the tools the backend supports. `CompositeBackend` (`hybrid`) wraps
+two backends: the primary one reads and handles everything it supports, and the second one is
+asked only for actions the primary cannot do. It needs no change in the layers above.
 
 ## Why AX is split in three
 

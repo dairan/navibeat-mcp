@@ -42,6 +42,20 @@ COMMANDS: dict[str, tuple[str, dict[str, Any]]] = {
 }
 
 
+# What the Accessibility backend cannot do: NaviBeat's menu has no explicit entry for these.
+EXTRAS = frozenset(
+    {
+        "favorite",
+        "shuffle_library",
+        "play_favorites",
+        "automix_on",
+        "automix_off",
+        "offline_on",
+        "offline_off",
+    }
+)
+
+
 def uid(*parts: str) -> str:
     return str(uuid.uuid5(_NAMESPACE, "/".join(parts))).upper()
 
@@ -158,7 +172,29 @@ def branch(name: str, action_uuid_in: str, body: list[dict[str, Any]]) -> list[d
     return [condition, *body, conditional(group, 1), conditional(group, 2)]
 
 
-def build() -> list[dict[str, Any]]:
+def _track_actions(chosen_text: str) -> list[dict[str, Any]]:
+    track = uid("get_current_track", "intent")
+    track_dict = uid("get_current_track", "dict")
+    return branch(
+        "get_current_track",
+        chosen_text,
+        [
+            intent("GetCurrentTrackIntent", track, {}),
+            dictionary(
+                track_dict,
+                [
+                    item_bool("ok", True),
+                    item_text("title", text_ref(attachment(track, "Get Current Track", "title"))),
+                    item_text("artist", text_ref(attachment(track, "Get Current Track", "artist"))),
+                    item_text("album", text_ref(attachment(track, "Get Current Track", "album"))),
+                ],
+            ),
+            output(uid("get_current_track", "out"), track_dict),
+        ],
+    )
+
+
+def build(*, full: bool) -> list[dict[str, Any]]:
     parsed = uid("parsed")
     chosen = uid("chosen")
     chosen_text = uid("chosen", "text")
@@ -185,27 +221,12 @@ def build() -> list[dict[str, Any]]:
         ),
     ]
 
-    track = uid("get_current_track", "intent")
-    track_dict = uid("get_current_track", "dict")
-    actions += branch(
-        "get_current_track",
-        chosen_text,
-        [
-            intent("GetCurrentTrackIntent", track, {}),
-            dictionary(
-                track_dict,
-                [
-                    item_bool("ok", True),
-                    item_text("title", text_ref(attachment(track, "Get Current Track", "title"))),
-                    item_text("artist", text_ref(attachment(track, "Get Current Track", "artist"))),
-                    item_text("album", text_ref(attachment(track, "Get Current Track", "album"))),
-                ],
-            ),
-            output(uid("get_current_track", "out"), track_dict),
-        ],
-    )
+    if full:
+        actions += _track_actions(chosen_text)
 
     for name, (intent_name, extra) in COMMANDS.items():
+        if not full and name not in EXTRAS:
+            continue
         intent_uuid = uid(name, "intent")
         dict_uuid = uid(name, "dict")
         actions += branch(
@@ -229,9 +250,9 @@ def build() -> list[dict[str, Any]]:
     return actions
 
 
-def workflow() -> dict[str, Any]:
+def workflow(*, full: bool = False) -> dict[str, Any]:
     return {
-        "WFWorkflowActions": build(),
+        "WFWorkflowActions": build(full=full),
         "WFWorkflowClientVersion": "2700",
         "WFWorkflowMinimumClientVersion": 900,
         "WFWorkflowMinimumClientVersionString": "900",
@@ -248,9 +269,18 @@ def workflow() -> dict[str, Any]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0] if __doc__ else None)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument(
+        "--profile",
+        choices=["extras", "full"],
+        default="extras",
+        help="extras: only what the ax backend cannot do (default); "
+        "full: every action, for the standalone shortcuts backend",
+    )
     args = parser.parse_args()
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_bytes(plistlib.dumps(workflow(), fmt=plistlib.FMT_BINARY))
+    args.out.write_bytes(
+        plistlib.dumps(workflow(full=args.profile == "full"), fmt=plistlib.FMT_BINARY)
+    )
     print(f"wrote {args.out}")
 
 

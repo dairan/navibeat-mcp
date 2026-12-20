@@ -24,6 +24,7 @@ class BackendKind(StrEnum):
 
     AX = "ax"
     SHORTCUTS = "shortcuts"
+    HYBRID = "hybrid"
 
 
 class NaviBeatAction(StrEnum):

@@ -7,6 +7,11 @@ JSON text, picks the matching NaviBeat App Intent and answers with JSON.
 > may show them localized. `shortcuts/build_shortcut.py` generates exactly this shortcut, so you can also
 > read that script instead of clicking it together by hand.
 
+> The published shortcut is the **extras** profile: it implements only `favorite`, `shuffle_library`,
+> `play_favorites`, `automix_on`, `automix_off`, `offline_on` and `offline_off`, which is what
+> `NAVIBEAT_BACKEND=hybrid` needs. The table below is the **full** profile, used by the standalone
+> `shortcuts` backend (`build_shortcut.py --profile full`).
+
 ## Name
 
 `NaviBeat Bridge` (or any name allowed by `NAVIBEAT_SHORTCUT_NAME`).

@@ -131,5 +131,6 @@ class PlayerLayoutError(DomainError):
     def __init__(self, detail: str) -> None:
         super().__init__(
             f"Could not read NaviBeat's screen: {detail}. "
-            "Its layout may have changed; run navibeat-mcp doctor."
+            "No track may be loaded (the player bar disappears after Stop), "
+            "or the layout may have changed; run navibeat-mcp doctor."
         )

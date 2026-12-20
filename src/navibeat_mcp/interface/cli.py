@@ -29,6 +29,9 @@ def format_report(report: DoctorReport) -> str:
     return "\n".join(lines)
 
 
+_COMPARED = (BackendKind.AX, BackendKind.SHORTCUTS)
+
+
 def _bounded_int(low: int, high: int) -> Callable[[str], int]:
     def parse(text: str) -> int:
         try:
@@ -43,7 +46,7 @@ def _bounded_int(low: int, high: int) -> Callable[[str], int]:
 
 
 def _run_benchmark(args: argparse.Namespace, settings: BridgeSettings) -> int:
-    kinds = list(BackendKind) if args.backend == "all" else [BackendKind(args.backend)]
+    kinds = _COMPARED if args.backend == "all" else (BackendKind(args.backend),)
     results: list[BackendBenchmark] = [
         benchmark_backend(
             create_backend(kind, settings),
