@@ -17,6 +17,7 @@ from navibeat_mcp.infrastructure.factory import create_backend
 from navibeat_mcp.interface.benchmark_report import render_json, render_markdown
 from navibeat_mcp.interface.config import load_backend_kind, load_settings
 from navibeat_mcp.interface.mcp_server import build_server
+from navibeat_mcp.interface.setup_guide import render_setup
 
 
 def _build_service(kind: BackendKind, settings: BridgeSettings) -> NaviBeatService:
@@ -70,6 +71,7 @@ def _parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command")
     commands.add_parser("serve", help="run the MCP server over stdio (default)")
     commands.add_parser("doctor", help="check the local setup")
+    commands.add_parser("setup", help="explain what is missing and how to register the server")
     bench = commands.add_parser(
         "benchmark",
         help="compare backend latency (read-only unless --include-mutating)",
@@ -103,6 +105,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         report = service.doctor()
         print(f"backend: {service.backend_name.value}")
         print(format_report(report))
+        return 0 if report.ok else 1
+    if args.command == "setup":
+        report = service.doctor()
+        print(render_setup(report, service.backend_name.value))
         return 0 if report.ok else 1
     build_server(service).run()
     return 0

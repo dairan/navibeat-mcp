@@ -25,6 +25,7 @@ class BackendKind(StrEnum):
     AX = "ax"
     SHORTCUTS = "shortcuts"
     HYBRID = "hybrid"
+    AUTO = "auto"  # choose at startup: hybrid when the shortcut is installed, else ax
 
 
 class NaviBeatAction(StrEnum):

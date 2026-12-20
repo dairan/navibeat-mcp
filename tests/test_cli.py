@@ -61,11 +61,12 @@ def test_format_report() -> None:
     assert "All checks passed." in text
 
 
-def test_backend_defaults_to_ax_and_accepts_shortcuts() -> None:
+def test_backend_defaults_to_auto_and_accepts_the_others() -> None:
     from navibeat_mcp.domain.models import BackendKind
     from navibeat_mcp.interface.config import load_backend_kind
 
-    assert load_backend_kind({}) is BackendKind.AX
+    assert load_backend_kind({}) is BackendKind.AUTO
+    assert load_backend_kind({"NAVIBEAT_BACKEND": "hybrid"}) is BackendKind.HYBRID
     assert load_backend_kind({"NAVIBEAT_BACKEND": " Shortcuts "}) is BackendKind.SHORTCUTS
 
 

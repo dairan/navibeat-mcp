@@ -4,7 +4,7 @@ A local [MCP](https://modelcontextprotocol.io) server for macOS that lets an AI 
 control the [NaviBeat](https://apps.apple.com/app/navibeat) music player. It has two backends you
 can use alone, plus `hybrid`, which combines them:
 
-| | `ax` (default) | `shortcuts` |
+| | `ax` | `shortcuts` |
 |---|---|---|
 | How | macOS Accessibility API: reads NaviBeat's player bar and presses its menu items | Apple Shortcuts runs a `NaviBeat Bridge` shortcut that calls NaviBeat's App Intents |
 | Setup | One macOS permission (Accessibility) | Import one shortcut |
@@ -36,7 +36,11 @@ result in the app.
 
 ## Install
 
-1. Pick a backend with `NAVIBEAT_BACKEND` (`ax` by default).
+0. Let an AI do it: point your assistant at [docs/INSTALL_FOR_AGENTS.md](docs/INSTALL_FOR_AGENTS.md),
+   or run `uvx navibeat-mcp setup` to see what is missing and how to register the server.
+1. Backend: `NAVIBEAT_BACKEND` defaults to **`auto`**: `ax`, plus the small shortcut's extra
+   actions when `NaviBeat Bridge` is installed (that is `hybrid`). Force one with `ax`,
+   `shortcuts` or `hybrid`.
    - **`ax`:** grant Accessibility to the app that launches the server (your MCP client or terminal)
      in System Settings → Privacy & Security, then **restart that app**: macOS only applies the
      permission to processes started afterwards. On some macOS versions this pane is listed as
@@ -47,12 +51,12 @@ result in the app.
      profile (7 actions) that `hybrid` needs; the standalone `shortcuts` backend needs the "full"
      profile, which you build yourself (see `shortcuts/README.md`). Known limitation: NaviBeat's play/pause
      intents answer with a "Playing" / "Paused" dialog that waits for an OK click, and turning off
-     "Show When Run" does not hide it. Until it is dismissed, the call times out. Prefer `ax`
-     for anything that toggles playback.
+     "Show When Run" does not hide it. Until it is dismissed, the call times out. That is why
+     the published shortcut has no play/pause: `ax` does those.
 2. Check your setup:
 
    ```bash
-   NAVIBEAT_BACKEND=ax uvx navibeat-mcp doctor
+   uvx navibeat-mcp doctor
    ```
 
 3. Register the server with your MCP client, for example:
@@ -63,7 +67,7 @@ result in the app.
        "navibeat": {
          "command": "uvx",
          "args": ["navibeat-mcp"],
-         "env": { "NAVIBEAT_BACKEND": "ax" }
+         "env": { "NAVIBEAT_TIMEOUT_SECONDS": "30" }
        }
      }
    }
@@ -129,7 +133,7 @@ No tool accepts a shortcut name or a raw command. The model chooses among these 
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `NAVIBEAT_BACKEND` | `ax` | `ax`, `shortcuts` or `hybrid`. Anything else makes the server refuse to start |
+| `NAVIBEAT_BACKEND` | `auto` | `auto`, `ax`, `shortcuts` or `hybrid`. Anything else makes the server refuse to start |
 | `NAVIBEAT_SHORTCUT_NAME` | `NaviBeat Bridge` | Name of the router shortcut (`shortcuts` backend only). Validated against `^[A-Za-z0-9][A-Za-z0-9 _.-]{0,63}$` |
 | `NAVIBEAT_TIMEOUT_SECONDS` | `10` | Per-call timeout for `shortcuts`, between 1 and 30 |
 

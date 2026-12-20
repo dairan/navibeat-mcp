@@ -6,7 +6,7 @@
 
 - **`shortcuts`:** runs one local program, `/usr/bin/shortcuts`, to run one shortcut you installed, with
   one of a fixed set of action names as input.
-- **`ax` (default):** reads NaviBeat's window and presses items of its **Controls** menu through the macOS
+- **`ax`:** reads NaviBeat's window and presses items of its **Controls** menu through the macOS
   Accessibility API. It never sends mouse or keyboard events, so it cannot click or type anywhere else.
 
 ## Threat model

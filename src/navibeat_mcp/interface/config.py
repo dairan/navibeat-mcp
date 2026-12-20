@@ -31,8 +31,8 @@ def load_settings(env: Mapping[str, str]) -> BridgeSettings:
 
 
 def load_backend_kind(env: Mapping[str, str]) -> BackendKind:
-    """Which backend to use: ``ax`` (default) or ``shortcuts``; raises InvalidConfigError."""
-    raw = env.get(ENV_BACKEND, BackendKind.AX.value).strip().lower()
+    """Which backend to use (default ``auto``); raises InvalidConfigError."""
+    raw = env.get(ENV_BACKEND, BackendKind.AUTO.value).strip().lower()
     try:
         return BackendKind(raw)
     except ValueError:
