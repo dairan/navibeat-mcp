@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from navibeat_mcp.domain.models import DoctorReport
 
-_COMMAND = "uvx navibeat-mcp"
+_SOURCE = "git+https://github.com/dairan/navibeat-mcp@v0.2.1"
+_COMMAND = f"uvx --from {_SOURCE} navibeat-mcp"
 
 # (substring of a failed check's name, what to do about it)
 _FIXES: tuple[tuple[str, str], ...] = (
@@ -30,7 +31,7 @@ _JSON = """{
   "mcpServers": {
     "navibeat": {
       "command": "uvx",
-      "args": ["navibeat-mcp"],
+      "args": ["--from", "git+https://github.com/dairan/navibeat-mcp@v0.2.1", "navibeat-mcp"],
       "env": { "NAVIBEAT_TIMEOUT_SECONDS": "30" }
     }
   }

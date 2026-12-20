@@ -2,6 +2,12 @@
 
 All notable changes. The format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.2.1]
+
+### Changed
+- Not published to PyPI (it is a proof of concept): every install command now uses
+  `uvx --from git+https://github.com/dairan/navibeat-mcp@<tag> navibeat-mcp`.
+
 ## [0.2.0]
 
 ### Added

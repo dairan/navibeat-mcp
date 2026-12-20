@@ -91,5 +91,5 @@ Output (stdout, JSON text, one object):
 
 ```bash
 echo '{"action":"get_current_track"}' | shortcuts run "NaviBeat Bridge" -i - | cat
-uvx navibeat-mcp doctor
+uvx --from git+https://github.com/dairan/navibeat-mcp@v0.2.1 navibeat-mcp doctor
 ```

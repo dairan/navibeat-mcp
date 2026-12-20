@@ -31,6 +31,9 @@ Measured: 3 to 10+ seconds per call, and one call exceeded the default 10 s time
 action had been applied. With `hybrid`, set `NAVIBEAT_TIMEOUT_SECONDS` to 20-30, and check the
 result in the app.
 
+> **Not on PyPI.** This is a proof of concept, so every command below installs straight from
+> GitHub, pinned to a release tag. Install [uv](https://docs.astral.sh/uv/) first.
+
 > **Status:** early alpha (see the [changelog](CHANGELOG.md)). Every action was exercised against a
 > real NaviBeat; see
 > [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the layers.
@@ -38,7 +41,7 @@ result in the app.
 ## Install
 
 0. Let an AI do it: point your assistant at [docs/INSTALL_FOR_AGENTS.md](docs/INSTALL_FOR_AGENTS.md),
-   or run `uvx navibeat-mcp setup` to see what is missing and how to register the server.
+   or run `uvx --from git+https://github.com/dairan/navibeat-mcp@v0.2.1 navibeat-mcp setup` to see what is missing and how to register the server.
 1. Backend: `NAVIBEAT_BACKEND` defaults to **`auto`**: `ax`, plus the small shortcut's extra
    actions when `NaviBeat Bridge` is installed (that is `hybrid`). Force one with `ax`,
    `shortcuts` or `hybrid`.
@@ -57,7 +60,7 @@ result in the app.
 2. Check your setup:
 
    ```bash
-   uvx navibeat-mcp doctor
+   uvx --from git+https://github.com/dairan/navibeat-mcp@v0.2.1 navibeat-mcp doctor
    ```
 
 3. Register the server with your MCP client, for example:
@@ -67,7 +70,7 @@ result in the app.
      "mcpServers": {
        "navibeat": {
          "command": "uvx",
-         "args": ["navibeat-mcp"],
+         "args": ["--from", "git+https://github.com/dairan/navibeat-mcp@v0.2.1", "navibeat-mcp"],
          "env": { "NAVIBEAT_TIMEOUT_SECONDS": "30" }
        }
      }
@@ -108,8 +111,8 @@ cannot be read back through Accessibility.
 `audit` answers "how can I control this app?" for any installed macOS app, without touching it:
 
 ```bash
-uvx navibeat-mcp audit Notes
-uvx navibeat-mcp audit /Applications/Figma.app --json
+uvx --from git+https://github.com/dairan/navibeat-mcp@v0.2.1 navibeat-mcp audit Notes
+uvx --from git+https://github.com/dairan/navibeat-mcp@v0.2.1 navibeat-mcp audit /Applications/Figma.app --json
 ```
 
 It checks four layers, from most to least semantic, and recommends the first available one:
@@ -122,9 +125,9 @@ It only reads bundle metadata and the accessibility tree: it never launches, cli
 Compare the two backends on your own machine (read-only by default):
 
 ```bash
-uvx navibeat-mcp benchmark                  # both backends, 20 iterations, Markdown
-uvx navibeat-mcp benchmark --backend ax -n 50 --json
-uvx navibeat-mcp benchmark --include-mutating
+uvx --from git+https://github.com/dairan/navibeat-mcp@v0.2.1 navibeat-mcp benchmark                  # both backends, 20 iterations, Markdown
+uvx --from git+https://github.com/dairan/navibeat-mcp@v0.2.1 navibeat-mcp benchmark --backend ax -n 50 --json
+uvx --from git+https://github.com/dairan/navibeat-mcp@v0.2.1 navibeat-mcp benchmark --include-mutating
 ```
 
 It reports successes, the first ("cold") call, min, p50, p95 and max in milliseconds, and which
