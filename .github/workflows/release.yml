@@ -1,0 +1,22 @@
+name: Release
+
+# Publishes to PyPI only when a GitHub Release is published. It needs a PyPI "trusted publisher"
+# configured for this repository and an environment named "pypi"; until then it does nothing.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv build
+      - uses: pypa/gh-action-pypi-publish@release/v1

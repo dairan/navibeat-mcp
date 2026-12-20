@@ -134,3 +134,13 @@ class PlayerLayoutError(DomainError):
             "No track may be loaded (the player bar disappears after Stop), "
             "or the layout may have changed; run navibeat-mcp doctor."
         )
+
+
+class AppNotFoundError(DomainError):
+    """The app to audit is not installed where we look for it."""
+
+    def __init__(self, query: str) -> None:
+        super().__init__(
+            f"Could not find an app called {sanitize_reason(query)!r}. Pass its name as it "
+            "appears in /Applications, or the full path to the .app bundle."
+        )

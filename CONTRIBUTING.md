@@ -31,6 +31,7 @@ Dependencies point inward: `interface → application → ports ← infrastructu
 
 1. Add it to `NaviBeatAction` and to the allowlist test in `tests/test_domain.py`.
 2. Add a tool in `interface/mcp_server.py` with honest annotations.
-3. Add a step to the bridge shortcut and to `docs/SHORTCUT_SPEC.md`.
+3. If the `ax` backend cannot do it, add a step to the bridge shortcut (`shortcuts/build_shortcut.py`,
+   the `EXTRAS` set) and to `docs/SHORTCUT_SPEC.md`. Test it against a real NaviBeat before merging.
 
 Never add a tool parameter that selects a shortcut or passes free-form commands.

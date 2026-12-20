@@ -31,7 +31,8 @@ Measured: 3 to 10+ seconds per call, and one call exceeded the default 10 s time
 action had been applied. With `hybrid`, set `NAVIBEAT_TIMEOUT_SECONDS` to 20-30, and check the
 result in the app.
 
-> **Status:** early alpha. Both backends are implemented and tested; see
+> **Status:** early alpha (see the [changelog](CHANGELOG.md)). Every action was exercised against a
+> real NaviBeat; see
 > [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the layers.
 
 ## Install
@@ -101,6 +102,20 @@ Notes from those runs: `stop_playback` removes NaviBeat's player bar, so reads f
 "no track may be loaded" error until something plays again; `favorite_current_track` is idempotent
 (on an already favorite track nothing changes); volume and seek are accepted but their effect
 cannot be read back through Accessibility.
+
+## Audit any app
+
+`audit` answers "how can I control this app?" for any installed macOS app, without touching it:
+
+```bash
+uvx navibeat-mcp audit Notes
+uvx navibeat-mcp audit /Applications/Figma.app --json
+```
+
+It checks four layers, from most to least semantic, and recommends the first available one:
+AppleScript dictionary (`sdef`), App Intents published to Shortcuts, URL scheme, and Accessibility
+(menus and windows; the app must be running and your terminal needs the Accessibility permission).
+It only reads bundle metadata and the accessibility tree: it never launches, clicks or scripts the app.
 
 ## Benchmark
 

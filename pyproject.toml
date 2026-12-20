@@ -5,13 +5,13 @@ build-backend = "hatchling.build"
 [project]
 name = "navibeat-mcp"
 dynamic = ["version"]
-description = "Local macOS MCP server that controls NaviBeat through App Intents and Shortcuts"
+description = "Local macOS MCP server that controls NaviBeat through Accessibility and Apple Shortcuts"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Dairan" }]
-keywords = ["mcp", "macos", "navibeat", "shortcuts", "app-intents"]
+keywords = ["mcp", "macos", "navibeat", "accessibility", "shortcuts", "app-intents"]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Operating System :: MacOS :: MacOS X",
@@ -23,6 +23,11 @@ dependencies = [
     "pyobjc-framework-ApplicationServices>=10.0; sys_platform == 'darwin'",
     "pyobjc-framework-Cocoa>=10.0; sys_platform == 'darwin'",
 ]
+
+[project.urls]
+Homepage = "https://github.com/dairan/navibeat-mcp"
+Issues = "https://github.com/dairan/navibeat-mcp/issues"
+Changelog = "https://github.com/dairan/navibeat-mcp/blob/main/CHANGELOG.md"
 
 [project.scripts]
 navibeat-mcp = "navibeat_mcp.interface.cli:main"

@@ -2,7 +2,10 @@
 
 ## What this server can do
 
-`navibeat-mcp` has two backends. It has no network access and reads no files.
+`navibeat-mcp` has two backends, and `hybrid`/`auto` combine them. It has no network access and the
+server reads no files. The `audit` command (CLI only, never an MCP tool) reads an app's bundle
+metadata and, if you grant it, its accessibility tree; it never launches, clicks or scripts the app.
+`setup` and `doctor` only print.
 
 - **`shortcuts`:** runs one local program, `/usr/bin/shortcuts`, to run one shortcut you installed, with
   one of a fixed set of action names as input.
@@ -40,6 +43,13 @@ so restart the app after granting.
 | A track title tries to instruct the model | Titles, artists and albums are untrusted: control and invisible characters are stripped and length is capped |
 | Reading too much of NaviBeat's UI | Only the menu bar and the direct children of the player group are read; lists, tables and lyrics are never entered |
 | NaviBeat changes its layout | The server fails with a clear error instead of guessing; `doctor` reports what it cannot find |
+
+## The hybrid backend
+
+`hybrid` (and `auto`, when the shortcut is installed) adds seven shortcut actions to the `ax` tools:
+favorite, shuffle library, play favorites, AutoMix on/off and offline mode. They go through the same
+closed action list as every other tool. The shortcut that implements them is smaller than the full
+one and can no longer read the track or control playback, so there is less in it to audit.
 
 ## Out of scope
 

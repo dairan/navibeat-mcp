@@ -4,13 +4,16 @@ Ports and adapters. Dependencies point inward; `tests/test_architecture.py` enfo
 
 ```
 interface/        mcp_server.py  cli.py  config.py     MCP tools, CLI, environment
-application/      service.py                           use cases, capability checks, sanitizing
-ports/            backend.py  runner.py                Protocols
-domain/           models  errors  text                 immutable types, no I/O
+                  benchmark_report  audit_report       Markdown and JSON renderers
+                  setup_guide                          text for `setup`
+application/      service.py  benchmark.py  audit.py   use cases, capability checks, sanitizing
+ports/            backend.py  runner.py  inspector.py  Protocols
+domain/           models  errors  text  audit          immutable types, no I/O
 infrastructure/   macos_ax  pyobjc_ax  ax_parsing      Accessibility backend
                   shortcuts_backend  macos_shortcuts   Shortcuts backend
                   composite_backend                    hybrid: primary backend plus borrowed actions
-                  factory                              picks the backend from configuration
+                  macos_inspector                      audit: bundle metadata, sdef, Accessibility probe
+                  factory                              picks the backend (auto: hybrid if the shortcut exists)
 ```
 
 ## One port, two backends, one composite
