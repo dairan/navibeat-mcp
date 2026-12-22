@@ -12,7 +12,7 @@ the person grant permissions, and you must not try to bypass them.
 ## 2. See what is missing
 
 ```bash
-uvx --from git+https://github.com/dairan/navibeat-mcp@v0.2.1 navibeat-mcp setup
+uvx --from git+https://github.com/dairan/navibeat-mcp@v0.2.2 navibeat-mcp setup
 ```
 
 It prints a numbered "To do" list and the exact command to register the server. It changes nothing.
@@ -39,7 +39,7 @@ It prints a numbered "To do" list and the exact command to register the server. 
 Use the command from step 2. For Claude Code:
 
 ```bash
-claude mcp add navibeat -e NAVIBEAT_TIMEOUT_SECONDS=30 -- uvx --from git+https://github.com/dairan/navibeat-mcp@v0.2.1 navibeat-mcp
+claude mcp add navibeat -e NAVIBEAT_TIMEOUT_SECONDS=30 -- uvx --from git+https://github.com/dairan/navibeat-mcp@v0.2.2 navibeat-mcp
 ```
 
 Other clients: add the JSON block `setup` printed to their MCP config file. Do not set
@@ -47,7 +47,7 @@ Other clients: add the JSON block `setup` printed to their MCP config file. Do n
 
 ## 5. Verify
 
-Run `uvx --from git+https://github.com/dairan/navibeat-mcp@v0.2.1 navibeat-mcp doctor` (every line must say `[ok]`), then open a **new** client session,
+Run `uvx --from git+https://github.com/dairan/navibeat-mcp@v0.2.2 navibeat-mcp doctor` (every line must say `[ok]`), then open a **new** client session,
 because tools load when it starts, and call `health_check`, then `get_current_track`.
 
 Do not run actions that change playback (`stop_playback`, `shuffle_library`, `play_favorites`)

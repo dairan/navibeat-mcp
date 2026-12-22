@@ -2,6 +2,12 @@
 
 All notable changes. The format follows [Keep a Changelog](https://keepachangelog.com/).
 
+## [0.2.2]
+
+### Removed
+- The PyPI release workflow: the project is not published there, and a workflow that can only
+  fail does not belong on a Release. It can come back when there is a PyPI trusted publisher.
+
 ## [0.2.1]
 
 ### Changed
